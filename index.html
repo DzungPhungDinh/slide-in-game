@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
-<title>Slide-In - With Real 3D Model</title>
+<title>Slide-In - Placeholder Ready</title>
 <style>
   * { margin: 0; padding: 0; box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
   html, body { width: 100%; height: 100%; overflow: hidden; background: #0a0a12; color: #fff; font-family: -apple-system, BlinkMacSystemFont, Arial, sans-serif; touch-action: none; }
@@ -19,7 +19,6 @@
              user-select: none; -webkit-user-select: none; touch-action: none; cursor: pointer; }
   #holdBtn:active, #holdBtn.holding { background: rgba(255,45,85,1); transform: translateX(-50%) scale(0.96); }
   #hint { position: absolute; bottom: 110px; left: 0; right: 0; text-align: center; font-size: 14px; opacity: 0.8; pointer-events: none; }
-  #status { position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); font-size: 18px; opacity: 0.7; text-align: center; }
 </style>
 </head>
 <body>
@@ -29,13 +28,11 @@
     <div id="depthBar"><div id="depthFill"></div></div>
   </div>
 </div>
-<div id="hint">Giữ nút đỏ để thrust — model 3D + reaction</div>
+<div id="hint">Giữ nút đỏ để thrust — placeholder 3D</div>
 <div id="holdBtn">GIỮ ĐỂ THRUST</div>
-<div id="status">Đang load model 3D...</div>
 <div id="canvas-container"></div>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/GLTFLoader.js"></script>
 <script>
 let scene, camera, renderer, clock;
 let character;
@@ -45,10 +42,8 @@ let thrusting = false;
 let depth = 0;
 let targetDepth = 0;
 let angle = 0;
-let useRealModel = false;
 
 const holdBtn = document.getElementById('holdBtn');
-const statusEl = document.getElementById('status');
 
 function init() {
   scene = new THREE.Scene();
@@ -60,7 +55,6 @@ function init() {
   renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: "high-performance" });
   renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
   renderer.setSize(window.innerWidth, window.innerHeight);
-  renderer.outputEncoding = THREE.sRGBEncoding;
   document.getElementById('canvas-container').appendChild(renderer.domElement);
   renderer.domElement.style.touchAction = 'none';
 
@@ -74,7 +68,21 @@ function init() {
   floor.position.y = 0;
   scene.add(floor);
 
-  // Private parts (always present for insertion)
+  // Always create placeholder character immediately
+  const char = new THREE.Group();
+  scene.add(char);
+  const hips = new THREE.Mesh(new THREE.SphereGeometry(0.35, 16, 12), new THREE.MeshStandardMaterial({ color: 0xffb6c1 }));
+  hips.position.y = 0.7;
+  char.add(hips);
+  const torso = new THREE.Mesh(new THREE.CapsuleGeometry(0.3, 0.6, 6, 12), new THREE.MeshStandardMaterial({ color: 0xffc0cb }));
+  torso.position.y = 1.3;
+  char.add(torso);
+  const head = new THREE.Mesh(new THREE.SphereGeometry(0.28, 12, 12), new THREE.MeshStandardMaterial({ color: 0xffe0bd }));
+  head.position.y = 1.85;
+  char.add(head);
+  character = char;
+
+  // Private parts
   privateParts = new THREE.Group();
   const outer = new THREE.Mesh(new THREE.TorusGeometry(0.16, 0.05, 12, 20), new THREE.MeshStandardMaterial({ color: 0xff99bb }));
   outer.rotation.x = Math.PI / 2;
@@ -93,42 +101,10 @@ function init() {
   shaft.add(tip);
   shaftGroup.position.set(0, 0.75, 1.1);
 
-  // Try load real model
-  const loader = new THREE.GLTFLoader();
-  loader.load('character.glb', (gltf) => {
-    character = gltf.scene;
-    character.scale.set(1.1, 1.1, 1.1);
-    character.position.set(0, 0, 0);
-    scene.add(character);
-    useRealModel = true;
-    statusEl.style.display = 'none';
-  }, undefined, () => {
-    // Fallback to capsules if no model
-    statusEl.textContent = 'Chưa có character.glb — đang dùng placeholder. Upload model vào repo để thấy 3D thật.';
-    createCapsuleChar();
-  });
-
   clock = new THREE.Clock();
   setupControls();
   window.addEventListener('resize', onResize);
   animate();
-}
-
-function createCapsuleChar() {
-  const char = new THREE.Group();
-  scene.add(char);
-  const hips = new THREE.Mesh(new THREE.SphereGeometry(0.35, 16, 12), new THREE.MeshStandardMaterial({ color: 0xffb6c1 }));
-  hips.position.y = 0.7;
-  char.add(hips);
-  const torso = new THREE.Mesh(new THREE.CapsuleGeometry(0.3, 0.6, 6, 12), new THREE.MeshStandardMaterial({ color: 0xffc0cb }));
-  torso.position.y = 1.3;
-  char.add(torso);
-  const head = new THREE.Mesh(new THREE.SphereGeometry(0.28, 12, 12), new THREE.MeshStandardMaterial({ color: 0xffe0bd }));
-  head.position.y = 1.85;
-  char.add(head);
-  character = char;
-  useRealModel = false;
-  statusEl.style.display = 'none';
 }
 
 function setupControls() {
