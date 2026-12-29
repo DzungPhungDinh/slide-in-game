@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
-<title>Slide-In Penetration - Mobile Friendly</title>
+<title>Slide-In Penetration - With Reactions & Private Parts</title>
 <style>
   * { margin: 0; padding: 0; box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
   html, body { width: 100%; height: 100%; overflow: hidden; background: #0a0a12; color: #fff; font-family: -apple-system, BlinkMacSystemFont, Arial, sans-serif; touch-action: none; }
@@ -28,15 +28,17 @@
     <div id="depthBar"><div id="depthFill"></div></div>
   </div>
 </div>
-<div id="hint">Giữ nút đỏ bên dưới hoặc chạm màn hình để thrust</div>
+<div id="hint">Giữ nút đỏ để thrust — có reaction + private parts</div>
 <div id="holdBtn">GIỮ ĐỂ THRUST</div>
 <div id="canvas-container"></div>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script>
 let scene, camera, renderer, clock;
-let body, hips, torso, head, leftLeg, rightLeg, leftArm, rightArm;
-let shaft, tip, shaftGroup;
+let hips, torso, head, leftLeg, rightLeg, leftArm, rightArm;
+let breastL, breastR;
+let shaftGroup;
+let privateParts;
 let thrusting = false;
 let depth = 0;
 let targetDepth = 0;
@@ -47,9 +49,9 @@ const holdBtn = document.getElementById('holdBtn');
 function init() {
   scene = new THREE.Scene();
   scene.background = new THREE.Color(0x1a1a2e);
-  camera = new THREE.PerspectiveCamera(60, window.innerWidth / window.innerHeight, 0.1, 100);
-  camera.position.set(0, 1.2, 4.2);
-  camera.lookAt(0, 0.8, 0);
+  camera = new THREE.PerspectiveCamera(55, window.innerWidth / window.innerHeight, 0.1, 100);
+  camera.position.set(0, 1.1, 3.8);
+  camera.lookAt(0, 0.7, 0);
 
   renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: "high-performance" });
   renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
@@ -57,78 +59,86 @@ function init() {
   document.getElementById('canvas-container').appendChild(renderer.domElement);
   renderer.domElement.style.touchAction = 'none';
 
-  // Lights
-  scene.add(new THREE.AmbientLight(0xffffff, 0.65));
-  const dir = new THREE.DirectionalLight(0xffffff, 0.9);
-  dir.position.set(4, 8, 6);
+  scene.add(new THREE.AmbientLight(0xffffff, 0.6));
+  const dir = new THREE.DirectionalLight(0xffffff, 0.95);
+  dir.position.set(3, 7, 5);
   scene.add(dir);
 
   // Floor
   const floor = new THREE.Mesh(
     new THREE.PlaneGeometry(12, 12),
-    new THREE.MeshStandardMaterial({ color: 0x222233 })
+    new THREE.MeshStandardMaterial({ color: 0x1e1e2e })
   );
   floor.rotation.x = -Math.PI / 2;
-  floor.position.y = -1.2;
+  floor.position.y = -1.1;
   scene.add(floor);
 
-  // Character
+  // Character group
   const char = new THREE.Group();
   scene.add(char);
 
-  hips = new THREE.Mesh(new THREE.SphereGeometry(0.36, 16, 16), new THREE.MeshStandardMaterial({ color: 0xffb6c1 }));
-  hips.position.set(0, 0.4, 0);
+  hips = new THREE.Mesh(new THREE.SphereGeometry(0.38, 20, 16), new THREE.MeshStandardMaterial({ color: 0xffb6c1 }));
+  hips.position.set(0, 0.35, 0);
   char.add(hips);
 
-  torso = new THREE.Mesh(new THREE.CapsuleGeometry(0.32, 0.65, 8, 16), new THREE.MeshStandardMaterial({ color: 0xffc0cb }));
-  torso.position.set(0, 1.12, 0);
+  torso = new THREE.Mesh(new THREE.CapsuleGeometry(0.34, 0.7, 8, 16), new THREE.MeshStandardMaterial({ color: 0xffc0cb }));
+  torso.position.set(0, 1.05, 0);
   char.add(torso);
 
-  head = new THREE.Mesh(new THREE.SphereGeometry(0.29, 16, 16), new THREE.MeshStandardMaterial({ color: 0xffe0bd }));
-  head.position.set(0, 1.88, 0);
+  head = new THREE.Mesh(new THREE.SphereGeometry(0.3, 16, 16), new THREE.MeshStandardMaterial({ color: 0xffe0bd }));
+  head.position.set(0, 1.82, 0);
   char.add(head);
 
-  leftLeg = new THREE.Mesh(new THREE.CapsuleGeometry(0.13, 0.75, 4, 8), new THREE.MeshStandardMaterial({ color: 0xffb6c1 }));
-  leftLeg.position.set(-0.19, -0.25, 0);
+  leftLeg = new THREE.Mesh(new THREE.CapsuleGeometry(0.14, 0.8, 4, 8), new THREE.MeshStandardMaterial({ color: 0xffb6c1 }));
+  leftLeg.position.set(-0.2, -0.3, 0);
   hips.add(leftLeg);
 
-  rightLeg = new THREE.Mesh(new THREE.CapsuleGeometry(0.13, 0.75, 4, 8), new THREE.MeshStandardMaterial({ color: 0xffb6c1 }));
-  rightLeg.position.set(0.19, -0.25, 0);
+  rightLeg = new THREE.Mesh(new THREE.CapsuleGeometry(0.14, 0.8, 4, 8), new THREE.MeshStandardMaterial({ color: 0xffb6c1 }));
+  rightLeg.position.set(0.2, -0.3, 0);
   hips.add(rightLeg);
 
-  leftArm = new THREE.Mesh(new THREE.CapsuleGeometry(0.09, 0.55, 4, 8), new THREE.MeshStandardMaterial({ color: 0xffc0cb }));
-  leftArm.position.set(-0.42, 1.32, 0);
-  leftArm.rotation.z = 0.55;
+  leftArm = new THREE.Mesh(new THREE.CapsuleGeometry(0.1, 0.58, 4, 8), new THREE.MeshStandardMaterial({ color: 0xffc0cb }));
+  leftArm.position.set(-0.45, 1.25, 0);
+  leftArm.rotation.z = 0.6;
   char.add(leftArm);
 
-  rightArm = new THREE.Mesh(new THREE.CapsuleGeometry(0.09, 0.55, 4, 8), new THREE.MeshStandardMaterial({ color: 0xffc0cb }));
-  rightArm.position.set(0.42, 1.32, 0);
-  rightArm.rotation.z = -0.55;
+  rightArm = new THREE.Mesh(new THREE.CapsuleGeometry(0.1, 0.58, 4, 8), new THREE.MeshStandardMaterial({ color: 0xffc0cb }));
+  rightArm.position.set(0.45, 1.25, 0);
+  rightArm.rotation.z = -0.6;
   char.add(rightArm);
 
   // Breasts
-  const breastL = new THREE.Mesh(new THREE.SphereGeometry(0.19, 12, 12), new THREE.MeshStandardMaterial({ color: 0xffc0cb }));
-  breastL.position.set(-0.19, 1.28, 0.24);
+  breastL = new THREE.Mesh(new THREE.SphereGeometry(0.2, 14, 12), new THREE.MeshStandardMaterial({ color: 0xffc0cb }));
+  breastL.position.set(-0.2, 1.22, 0.26);
   char.add(breastL);
-  const breastR = new THREE.Mesh(new THREE.SphereGeometry(0.19, 12, 12), new THREE.MeshStandardMaterial({ color: 0xffc0cb }));
-  breastR.position.set(0.19, 1.28, 0.24);
+  breastR = new THREE.Mesh(new THREE.SphereGeometry(0.2, 14, 12), new THREE.MeshStandardMaterial({ color: 0xffc0cb }));
+  breastR.position.set(0.2, 1.22, 0.26);
   char.add(breastR);
+
+  // Private parts (insertion target - soft pink opening)
+  privateParts = new THREE.Group();
+  const outer = new THREE.Mesh(new THREE.TorusGeometry(0.18, 0.06, 12, 24), new THREE.MeshStandardMaterial({ color: 0xff99bb, roughness: 0.4 }));
+  outer.rotation.x = Math.PI / 2;
+  privateParts.add(outer);
+  const inner = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.1, 0.25, 16), new THREE.MeshStandardMaterial({ color: 0xff6688, side: THREE.DoubleSide }));
+  inner.rotation.x = Math.PI / 2;
+  inner.position.z = -0.08;
+  privateParts.add(inner);
+  privateParts.position.set(0, 0.32, 0.15);
+  char.add(privateParts);
 
   // Shaft
   shaftGroup = new THREE.Group();
   scene.add(shaftGroup);
-  shaft = new THREE.Mesh(new THREE.CylinderGeometry(0.085, 0.085, 1.3, 16), new THREE.MeshStandardMaterial({ color: 0xff6699, roughness: 0.25, metalness: 0.1 }));
+  const shaft = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.08, 1.4, 16), new THREE.MeshStandardMaterial({ color: 0xff6699, roughness: 0.25 }));
   shaft.rotation.x = Math.PI / 2;
   shaftGroup.add(shaft);
-
-  tip = new THREE.Mesh(new THREE.SphereGeometry(0.095, 12, 12), new THREE.MeshStandardMaterial({ color: 0xff88aa }));
-  tip.position.set(0, 0, 0.65);
+  const tip = new THREE.Mesh(new THREE.SphereGeometry(0.09, 12, 12), new THREE.MeshStandardMaterial({ color: 0xff88aa }));
+  tip.position.set(0, 0, 0.7);
   shaft.add(tip);
-
-  shaftGroup.position.set(0, 0.45, 0.9);
+  shaftGroup.position.set(0, 0.35, 0.85);
 
   clock = new THREE.Clock();
-
   setupControls();
   window.addEventListener('resize', onResize);
   animate();
@@ -136,43 +146,21 @@ function init() {
 
 function setupControls() {
   const canvas = renderer.domElement;
-
-  // Pointer events (works for mouse + touch + pen)
-  function startThrust(e) {
-    if (e) e.preventDefault();
-    thrusting = true;
-    holdBtn.classList.add('holding');
-  }
-  function endThrust(e) {
-    if (e) e.preventDefault();
-    thrusting = false;
-    holdBtn.classList.remove('holding');
-  }
-
-  // Canvas touch/pointer
+  function startThrust(e) { if (e) e.preventDefault(); thrusting = true; holdBtn.classList.add('holding'); }
+  function endThrust(e) { if (e) e.preventDefault(); thrusting = false; holdBtn.classList.remove('holding'); }
   canvas.addEventListener('pointerdown', startThrust, { passive: false });
   canvas.addEventListener('pointerup', endThrust, { passive: false });
   canvas.addEventListener('pointercancel', endThrust, { passive: false });
   canvas.addEventListener('pointerleave', endThrust);
-
-  // Big hold button (better for mobile)
   holdBtn.addEventListener('pointerdown', startThrust, { passive: false });
   holdBtn.addEventListener('pointerup', endThrust, { passive: false });
   holdBtn.addEventListener('pointercancel', endThrust, { passive: false });
   holdBtn.addEventListener('pointerleave', endThrust);
-
-  // Also support touch events explicitly with passive:false
-  ['touchstart', 'touchend', 'touchcancel'].forEach(type => {
-    canvas.addEventListener(type, type.includes('start') ? startThrust : endThrust, { passive: false });
-    holdBtn.addEventListener(type, type.includes('start') ? startThrust : endThrust, { passive: false });
-  });
-
-  // Angle from horizontal move
   canvas.addEventListener('pointermove', (e) => {
     if (!thrusting) return;
     const rect = canvas.getBoundingClientRect();
     const nx = (e.clientX - rect.left) / rect.width - 0.5;
-    angle = nx * 0.35;
+    angle = nx * 0.4;
   });
 }
 
@@ -188,31 +176,42 @@ function animate() {
   const t = clock.getElapsedTime();
 
   if (thrusting) {
-    targetDepth = Math.min(1, targetDepth + dt * 0.75);
+    targetDepth = Math.min(1, targetDepth + dt * 0.8);
   } else {
-    targetDepth = Math.max(0, targetDepth - dt * 0.45);
+    targetDepth = Math.max(0, targetDepth - dt * 0.5);
   }
-  depth = THREE.MathUtils.lerp(depth, targetDepth, 0.18);
+  depth = THREE.MathUtils.lerp(depth, targetDepth, 0.2);
 
   document.getElementById('depthText').textContent = Math.round(depth * 100) + '%';
   document.getElementById('depthFill').style.width = (depth * 100) + '%';
 
-  const insertZ = -0.65 * depth;
-  shaftGroup.position.z = 0.9 + insertZ;
+  // Shaft insertion
+  const insertZ = -0.75 * depth;
+  shaftGroup.position.z = 0.85 + insertZ;
   shaftGroup.rotation.y = angle;
 
-  // Character reaction
-  const pulse = Math.sin(t * 11) * depth * 0.07;
-  hips.position.z = pulse * 0.6;
-  hips.rotation.x = -depth * 0.35 + Math.sin(t * 2) * 0.04;
-  torso.rotation.x = -depth * 0.18 + Math.sin(t * 2.8) * 0.035;
-  head.rotation.x = Math.sin(t * 1.4) * 0.08 - depth * 0.12;
-  leftArm.rotation.z = 0.55 + Math.sin(t * 4.2) * 0.12 * depth;
-  rightArm.rotation.z = -0.55 - Math.sin(t * 4.2) * 0.12 * depth;
+  // Private parts reaction (stretch / open)
+  privateParts.scale.set(1 + depth * 0.25, 1 + depth * 0.25, 1);
+  privateParts.position.z = 0.15 - depth * 0.05;
+
+  // Strong character reaction animations
+  const pulse = Math.sin(t * 12) * depth * 0.09;
+  hips.position.z = pulse * 0.7;
+  hips.rotation.x = -depth * 0.45 + Math.sin(t * 2.2) * 0.05;
+  torso.rotation.x = -depth * 0.25 + Math.sin(t * 3) * 0.04;
+  head.rotation.x = Math.sin(t * 1.6) * 0.1 - depth * 0.15;
+  leftArm.rotation.z = 0.6 + Math.sin(t * 5) * 0.18 * depth;
+  rightArm.rotation.z = -0.6 - Math.sin(t * 5) * 0.18 * depth;
+
+  // Breast jiggle
+  breastL.position.y = 1.22 + Math.sin(t * 8 + 0.5) * 0.03 * depth;
+  breastR.position.y = 1.22 + Math.sin(t * 8) * 0.03 * depth;
+  breastL.rotation.z = Math.sin(t * 7) * 0.08 * depth;
+  breastR.rotation.z = -Math.sin(t * 7) * 0.08 * depth;
 
   // Idle breathing
-  torso.position.y = 1.12 + Math.sin(t * 1.15) * 0.018;
-  head.position.y = 1.88 + Math.sin(t * 1.15) * 0.012;
+  torso.position.y = 1.05 + Math.sin(t * 1.2) * 0.02;
+  head.position.y = 1.82 + Math.sin(t * 1.2) * 0.015;
 
   renderer.render(scene, camera);
 }
