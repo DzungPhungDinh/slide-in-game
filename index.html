@@ -2,162 +2,111 @@
 <html lang="vi">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
-<title>Slide-In - Placeholder Ready</title>
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Slide-In Game</title>
 <style>
-  * { margin: 0; padding: 0; box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
-  html, body { width: 100%; height: 100%; overflow: hidden; background: #0a0a12; color: #fff; font-family: -apple-system, BlinkMacSystemFont, Arial, sans-serif; touch-action: none; }
-  #canvas-container { position: fixed; top: 0; left: 0; width: 100%; height: 100%; touch-action: none; }
-  canvas { display: block; width: 100%; height: 100%; touch-action: none; }
-  #ui { position: absolute; top: 12px; left: 12px; right: 12px; z-index: 20; pointer-events: none; }
-  #depthInfo { background: rgba(0,0,0,0.55); padding: 10px 14px; border-radius: 12px; display: inline-block; font-size: 16px; }
-  #depthBar { width: 160px; height: 14px; background: #333; border-radius: 7px; margin-top: 6px; overflow: hidden; }
-  #depthFill { height: 100%; width: 0%; background: linear-gradient(90deg, #ff6b9d, #ff2d55); border-radius: 7px; transition: width 0.05s; }
-  #holdBtn { position: absolute; bottom: 30px; left: 50%; transform: translateX(-50%); z-index: 30; 
-             width: 220px; height: 70px; background: rgba(255,45,85,0.85); border: 3px solid #fff; border-radius: 35px; 
-             color: white; font-size: 20px; font-weight: bold; display: flex; align-items: center; justify-content: center;
-             user-select: none; -webkit-user-select: none; touch-action: none; cursor: pointer; }
-  #holdBtn:active, #holdBtn.holding { background: rgba(255,45,85,1); transform: translateX(-50%) scale(0.96); }
-  #hint { position: absolute; bottom: 110px; left: 0; right: 0; text-align: center; font-size: 14px; opacity: 0.8; pointer-events: none; }
+  * { margin:0; padding:0; box-sizing:border-box; }
+  body { background:#0a0a12; color:#fff; font-family:Arial,sans-serif; overflow:hidden; touch-action:none; }
+  #info { position:fixed; top:10px; left:10px; background:rgba(0,0,0,.6); padding:8px 12px; border-radius:8px; z-index:10; font-size:14px; }
+  #depthBar { width:140px; height:12px; background:#333; margin-top:4px; border-radius:6px; overflow:hidden; }
+  #depthFill { height:100%; width:0%; background:#f44; }
+  #btn { position:fixed; bottom:20px; left:50%; transform:translateX(-50%); width:200px; height:60px; background:#c33; color:#fff; border:none; border-radius:30px; font-size:18px; font-weight:bold; z-index:20; }
+  #btn:active { background:#f55; }
 </style>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/GLTFLoader.js"></script>
 </head>
 <body>
-<div id="ui">
-  <div id="depthInfo">
-    Độ sâu: <span id="depthText">0%</span>
-    <div id="depthBar"><div id="depthFill"></div></div>
-  </div>
+<div id="info">
+  Độ sâu: <span id="depthText">0%</span>
+  <div id="depthBar"><div id="depthFill"></div></div>
 </div>
-<div id="hint">Giữ nút đỏ để thrust — placeholder 3D</div>
-<div id="holdBtn">GIỮ ĐỂ THRUST</div>
-<div id="canvas-container"></div>
-
-<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<button id="btn">GIỮ ĐỂ THRUST</button>
 <script>
-let scene, camera, renderer, clock;
-let character;
-let shaftGroup;
-let privateParts;
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0x111122);
+const camera = new THREE.PerspectiveCamera(45, window.innerWidth/window.innerHeight, 0.1, 50);
+camera.position.set(0, 1.4, 3.5);
+const renderer = new THREE.WebGLRenderer({ antialias:true });
+renderer.setSize(window.innerWidth, window.innerHeight);
+renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+document.body.appendChild(renderer.domElement);
+
+scene.add(new THREE.AmbientLight(0xffffff, 0.6));
+const light = new THREE.DirectionalLight(0xffffff, 1);
+light.position.set(2, 4, 3);
+scene.add(light);
+
+const ground = new THREE.Mesh(new THREE.PlaneGeometry(10,10), new THREE.MeshStandardMaterial({ color:0x1a1a2e }));
+ground.rotation.x = -Math.PI/2;
+scene.add(ground);
+
+// Placeholder character
+const char = new THREE.Group();
+const body = new THREE.Mesh(new THREE.CapsuleGeometry(0.35, 1.1, 8, 16), new THREE.MeshStandardMaterial({ color:0xffc0cb }));
+body.position.y = 1.1;
+char.add(body);
+const head = new THREE.Mesh(new THREE.SphereGeometry(0.28, 16, 12), new THREE.MeshStandardMaterial({ color:0xffe0bd }));
+head.position.y = 1.9;
+char.add(head);
+scene.add(char);
+
+// Private part
+const priv = new THREE.Mesh(new THREE.TorusGeometry(0.18, 0.05, 12, 24), new THREE.MeshStandardMaterial({ color:0xff99bb }));
+priv.rotation.x = Math.PI/2;
+priv.position.set(0, 0.75, 0.1);
+scene.add(priv);
+
+// Shaft
+const shaft = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.08, 1.4, 16), new THREE.MeshStandardMaterial({ color:0xff6699 }));
+shaft.rotation.x = Math.PI/2;
+scene.add(shaft);
+
 let thrusting = false;
 let depth = 0;
-let targetDepth = 0;
-let angle = 0;
+let target = 0;
+const btn = document.getElementById('btn');
+btn.addEventListener('pointerdown', () => thrusting = true);
+btn.addEventListener('pointerup', () => thrusting = false);
+btn.addEventListener('pointerleave', () => thrusting = false);
 
-const holdBtn = document.getElementById('holdBtn');
-
-function init() {
-  scene = new THREE.Scene();
-  scene.background = new THREE.Color(0x1a1a2e);
-  camera = new THREE.PerspectiveCamera(50, window.innerWidth / window.innerHeight, 0.1, 100);
-  camera.position.set(0, 1.3, 3.6);
-  camera.lookAt(0, 0.9, 0);
-
-  renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: "high-performance" });
-  renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
-  renderer.setSize(window.innerWidth, window.innerHeight);
-  document.getElementById('canvas-container').appendChild(renderer.domElement);
-  renderer.domElement.style.touchAction = 'none';
-
-  scene.add(new THREE.AmbientLight(0xffffff, 0.65));
-  const dir = new THREE.DirectionalLight(0xffffff, 1.0);
-  dir.position.set(3, 6, 5);
-  scene.add(dir);
-
-  const floor = new THREE.Mesh(new THREE.PlaneGeometry(10, 10), new THREE.MeshStandardMaterial({ color: 0x1e1e2e }));
-  floor.rotation.x = -Math.PI / 2;
-  floor.position.y = 0;
-  scene.add(floor);
-
-  // Always create placeholder character immediately
-  const char = new THREE.Group();
-  scene.add(char);
-  const hips = new THREE.Mesh(new THREE.SphereGeometry(0.35, 16, 12), new THREE.MeshStandardMaterial({ color: 0xffb6c1 }));
-  hips.position.y = 0.7;
-  char.add(hips);
-  const torso = new THREE.Mesh(new THREE.CapsuleGeometry(0.3, 0.6, 6, 12), new THREE.MeshStandardMaterial({ color: 0xffc0cb }));
-  torso.position.y = 1.3;
-  char.add(torso);
-  const head = new THREE.Mesh(new THREE.SphereGeometry(0.28, 12, 12), new THREE.MeshStandardMaterial({ color: 0xffe0bd }));
-  head.position.y = 1.85;
-  char.add(head);
-  character = char;
-
-  // Private parts
-  privateParts = new THREE.Group();
-  const outer = new THREE.Mesh(new THREE.TorusGeometry(0.16, 0.05, 12, 20), new THREE.MeshStandardMaterial({ color: 0xff99bb }));
-  outer.rotation.x = Math.PI / 2;
-  privateParts.add(outer);
-  privateParts.position.set(0, 0.75, 0.1);
-  scene.add(privateParts);
-
-  // Shaft
-  shaftGroup = new THREE.Group();
-  scene.add(shaftGroup);
-  const shaft = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.07, 1.2, 16), new THREE.MeshStandardMaterial({ color: 0xff6699 }));
-  shaft.rotation.x = Math.PI / 2;
-  shaftGroup.add(shaft);
-  const tip = new THREE.Mesh(new THREE.SphereGeometry(0.08, 12, 12), new THREE.MeshStandardMaterial({ color: 0xff88aa }));
-  tip.position.set(0, 0, 0.6);
-  shaft.add(tip);
-  shaftGroup.position.set(0, 0.75, 1.1);
-
-  clock = new THREE.Clock();
-  setupControls();
-  window.addEventListener('resize', onResize);
-  animate();
-}
-
-function setupControls() {
-  const canvas = renderer.domElement;
-  function startThrust(e) { if (e) e.preventDefault(); thrusting = true; holdBtn.classList.add('holding'); }
-  function endThrust(e) { if (e) e.preventDefault(); thrusting = false; holdBtn.classList.remove('holding'); }
-  canvas.addEventListener('pointerdown', startThrust, { passive: false });
-  canvas.addEventListener('pointerup', endThrust, { passive: false });
-  canvas.addEventListener('pointercancel', endThrust, { passive: false });
-  holdBtn.addEventListener('pointerdown', startThrust, { passive: false });
-  holdBtn.addEventListener('pointerup', endThrust, { passive: false });
-  holdBtn.addEventListener('pointercancel', endThrust, { passive: false });
-  canvas.addEventListener('pointermove', (e) => {
-    if (!thrusting) return;
-    const rect = canvas.getBoundingClientRect();
-    const nx = (e.clientX - rect.left) / rect.width - 0.5;
-    angle = nx * 0.35;
-  });
-}
-
-function onResize() {
-  camera.aspect = window.innerWidth / window.innerHeight;
-  camera.updateProjectionMatrix();
-  renderer.setSize(window.innerWidth, window.innerHeight);
-}
+// Try load real model (non-blocking)
+const loader = new THREE.GLTFLoader();
+loader.load('https://files.catbox.moe/5lbhdu.glb', (gltf) => {
+  scene.remove(char);
+  const model = gltf.scene;
+  model.scale.set(1,1,1);
+  scene.add(model);
+  window.realModel = model;
+}, undefined, () => console.log('Model load failed, using placeholder'));
 
 function animate() {
   requestAnimationFrame(animate);
-  const dt = clock.getDelta();
-  const t = clock.getElapsedTime();
+  if (thrusting) target = Math.min(1, target + 0.02);
+  else target = Math.max(0, target - 0.015);
+  depth += (target - depth) * 0.2;
 
-  if (thrusting) targetDepth = Math.min(1, targetDepth + dt * 0.75);
-  else targetDepth = Math.max(0, targetDepth - dt * 0.5);
-  depth = THREE.MathUtils.lerp(depth, targetDepth, 0.18);
-
-  document.getElementById('depthText').textContent = Math.round(depth * 100) + '%';
-  document.getElementById('depthFill').style.width = (depth * 100) + '%';
-
-  const insertZ = -0.7 * depth;
-  shaftGroup.position.z = 1.1 + insertZ;
-  shaftGroup.rotation.y = angle;
-
-  privateParts.scale.set(1 + depth * 0.2, 1 + depth * 0.2, 1);
-
-  if (character) {
-    character.position.z = -0.12 * depth;
-    character.rotation.x = -0.2 * depth + Math.sin(t * 2.5) * 0.04 * depth;
+  shaft.position.set(0, 0.75, 1.2 - depth * 1.3);
+  priv.scale.set(1 + depth*0.15, 1 + depth*0.1, 1);
+  if (window.realModel) {
+    window.realModel.position.y = Math.sin(Date.now()/150)*depth*0.05;
+    window.realModel.rotation.x = depth * 0.1;
+  } else {
+    char.position.y = Math.sin(Date.now()/150)*depth*0.05;
+    char.rotation.x = depth * 0.1;
   }
 
+  document.getElementById('depthText').textContent = Math.round(depth*100) + '%';
+  document.getElementById('depthFill').style.width = (depth*100) + '%';
   renderer.render(scene, camera);
 }
+animate();
 
-init();
+window.addEventListener('resize', () => {
+  camera.aspect = window.innerWidth / window.innerHeight;
+  camera.updateProjectionMatrix();
+  renderer.setSize(window.innerWidth, window.innerHeight);
+});
 </script>
 </body>
 </html>
